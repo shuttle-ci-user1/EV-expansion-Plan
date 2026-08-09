@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instamart EV Fleet Charter</title>
+  <meta name="description" content="Instamart EV Fleet Charter — editable fleet assumptions, EV ramp curves, peer overlays, manual checkpoints, supply-channel vendor capacity, project-impact cards, city-level rollout, charts and roadmap.">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --primary: #0a7c4a;
+      --primary-dark: #065f3c;
+      --primary-light: #d1fae5;
+      --accent: #f59e0b;
+      --info: #2563eb;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text: #111827;
+      --muted: #6b7280;
+      --muted-2: #9ca3af;
+      --border: #e5e7eb;
+      --bg: #f6f8f7;
+      --card: #ffffff;
+      --peer: #8b5cf6;
+      --peer-2: #ec4899;
+      --peer-3: #0ea5e9;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --radius: 16px;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      margin: 0; padding: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+    }
+    .container { max-width: 1320px; margin: 0 auto; padding: 32px 20px 80px; }
+
+    /* Header */
+    header {
+      text-align: center; padding: 56px 24px; color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark) 55%, #064e3b);
+      border-radius: var(--radius); margin-bottom: 28px; position: relative; overflow: hidden;
+    }
+    header::after {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(circle at 80% 20%, rgba(255,255,255,0.10), transparent 45%);
+      pointer-events: none;
+    }
+    header h1 { font-size: 34px; margin: 0 0 10px; letter-spacing: -0.02em; }
+    header .subtitle { font-size: 18px; opacity: 0.92; }
+    header .tagline { margin-top: 14px; font-size: 13px; opacity: 0.78; }
+    .header-badges { margin-top: 18px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .badge { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); }
+    .save-indicator { position: absolute; top: 18px; right: 22px; font-size: 12px; opacity: 0.9; display: flex; align-items: center; gap: 6px; }
+    .save-dot { width: 8px; height: 8px; border-radius: 50%; background: #bbf7d0; box-shadow: 0 0 0 0 rgba(187,247,208,0.7); }
+    .save-dot.saving { background: var(--accent); animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(245,158,11,0.6);} 70% { box-shadow: 0 0 0 8px rgba(245,158,11,0);} 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0);} }
+
+    /* Sections & cards */
+    section { margin-bottom: 28px; }
+    h2 { font-size: 22px; margin: 0 0 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    h2 .ico { font-size: 20px; }
+    h3 { font-size: 16px; margin: 22px 0 10px; color: #374151; }
+    .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; }
+    .section-intro { color: var(--muted); margin-bottom: 18px; font-size: 14px; }
+
+    /* Inputs */
+    .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .input-group { display: flex; flex-direction: column; }
+    .input-group label { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .input-group input, .input-group select {
+      padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .input-group input:focus, .input-group select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(10,124,74,0.12); }
+    .input-group .unit { font-size: 11.5px; color: var(--muted-2); margin-top: 4px; }
+
+    /* Buttons */
+    .btn { padding: 9px 18px; background: var(--primary); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+    .btn:hover { background: var(--primary-dark); }
+    .btn.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn.secondary:hover { background: var(--primary-light); }
+    .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn.ghost:hover { background: #f3f4f6; color: var(--text); }
+    .btn.danger { background: #fff; color: var(--danger); border: 1px solid var(--danger); }
+    .btn.danger:hover { background: #fef2f2; }
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+    .action-bar .spacer { flex: 1; }
+
+    /* Charts */
+    .chart-wrapper { position: relative; height: 380px; margin: 8px 0 4px; }
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+
+    /* Summary / impact cards */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .summary-card { background: var(--card); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); border-top: 4px solid var(--primary); }
+    .summary-card.success { border-top-color: var(--success); }
+    .summary-card.warning { border-top-color: var(--warning); }
+    .summary-card.info { border-top-color: var(--info); }
+    .summary-card.danger { border-top-color: var(--danger); }
+    .summary-card h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .big-number { font-size: 26px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.02em; }
+    .small-number { font-size: 14px; font-weight: 600; }
+    .sub-label { font-size: 11.5px; color: var(--muted-2); margin-top: 2px; }
+    .positive { color: var(--success); }
+    .negative { color: var(--danger); }
+    .muted-text { color: var(--muted); font-size: 12px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    thead th { background: #f9fafb; font-weight: 600; color: #374151; position: sticky; top: 0; }
+    tbody tr:hover { background: #f9fdfb; }
+    td input, td select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; width: 100%; min-width: 70px; background: #fff; }
+    td input:focus, td select:focus { outline: none; border-color: var(--primary); }
+    .phase-cell { font-weight: 600; }
+    .status-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    .status-pill.done { background: #dcfce7; color: #065f46; }
+    .status-pill.inprogress { background: #fef3c7; color: #92400e; }
+    .status-pill.planned { background: #e0f2fe; color: #075985; }
+    .status-pill.atrisk { background: #fee2e2; color: #991b1b; }
+
+    /* Checkpoints */
+    .checkpoint-list { list-style: none; margin: 0; padding: 0; }
+    .checkpoint-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--border); }
+    .checkpoint-item:last-child { border-bottom: none; }
+    .checkpoint-date { flex: 0 0 130px; font-size: 12.5px; color: var(--muted); }
+    .checkpoint-date input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; }
+    .checkpoint-body { flex: 1; }
+    .checkpoint-body input.title { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .checkpoint-body textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; resize: vertical; min-height: 34px; font-family: inherit; }
+    .checkpoint-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .icon-btn { background: none; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; padding: 4px 8px; font-size: 12px; color: var(--muted); }
+    .icon-btn:hover { background: #f3f4f6; color: var(--text); }
+    .cp-status { font-size: 11.5px; }
+
+    /* Peer overlay chips */
+    .peer-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .peer-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #f3f4f6; font-size: 12.5px; font-weight: 600; border: 1px solid var(--border); cursor: pointer; user-select: none; }
+    .peer-chip.active { background: #ede9fe; border-color: #c4b5fd; color: #5b21b6; }
+    .peer-swatch { width: 12px; height: 12px; border-radius: 3px; }
+
+    /* Roadmap */
+    .roadmap-grid { display: grid; grid-template-columns: 120px repeat(var(--cols, 8), 1fr); gap: 4px; font-size: 12px; }
+    .roadmap-grid .rh { font-weight: 700; text-align: center; padding: 8px 4px; background: #ecfdf5; border-radius: 6px; color: #065f46; }
+    .roadmap-grid .rl { font-weight: 600; padding: 8px 6px; background: #f9fafb; border-radius: 6px; display: flex; align-items: center; }
+    .roadmap-cell { padding: 8px 6px; border-radius: 6px; border: 1px solid var(--border); min-height: 34px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; }
+    .rc-live { background: #dcfce7; border-color: #86efac; color: #065f46; font-weight: 600; }
+    .rc-pilot { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 600; }
+    .rc-plan { background: #e0f2fe; border-color: #7dd3fc; color: #075985; font-weight: 600; }
+    .rc-empty { background: #fff; color: var(--muted-2); }
+
+    /* Supply channel rows */
+    .vendor-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 10px; }
+    .vendor-row .input-group label { font-size: 11px; }
+
+    /* City rollout */
+    .city-table td input { min-width: 60px; }
+
+    /* Notes / insights */
+    .insight { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #065f46; margin-top: 14px; }
+    .insight.info { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+    .insight.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 16px; padding: 12px 14px; background: #f9fafb; border-radius: 8px; }
+
+    /* Sources */
+    .sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .source-link { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; color: var(--info); font-size: 13px; font-weight: 500; background: #fff; transition: background .15s; }
+    .source-link:hover { background: #f0f9ff; }
+    .source-link .src-type { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+    /* Responsive */
+    @media (max-width: 720px) {
+      header { padding: 36px 16px; }
+      header h1 { font-size: 26px; }
+      .save-indicator { position: static; justify-content: center; margin-top: 12px; }
+      .chart-wrapper { height: 300px; }
+      .card { padding: 18px; }
+      .vendor-row { grid-template-columns: 1fr 1fr; }
+      .roadmap-grid { grid-template-columns: 90px repeat(var(--cols, 8), minmax(46px, 1fr)); font-size: 10px; }
+    }
+    @media print {
+      .btn, .action-bar, .save-indicator { display: none !important; }
+      .card { break-inside: avoid; box-shadow: none; border: 1px solid var(--border); }
+      header { background: var(--primary) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; }
+      .chart-wrapper { height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="save-indicator" id="saveIndicator">
+        <span class="save-dot" id="saveDot"></span>
+        <span id="saveText">Saved</span>
+      </div>
+      <h1>Instamart EV Fleet Charter</h1>
+      <div class="subtitle">Ramp, capacity &amp; rollout planning for the electrified last-mile fleet</div>
+      <div class="tagline">Editable assumptions · EV ramp curves · peer benchmarks · checkpoints · supply-channel capacity · city rollout · roadmap</div>
+      <div class="header-badges">
+        <span class="badge">Autosave: LocalStorage</span>
+        <span class="badge">Reset to defaults</span>
+        <span class="badge">Offline-capable</span>
+      </div>
+    </header>
+
+    <!-- ===================== FLEET ASSUMPTIONS ===================== -->
+    <section id="assumptions">
+      <h2><span class="ico">⚙️</span> Fleet Assumptions <span style="font-weight:400;font-size:13px;color:var(--muted);">— editable, autosaved</span></h2>
+      <div class="card">
+        <p class="section-intro">Tune the high-level assumptions that drive every ramp curve, capacity figure and roadmap date below. All values persist to your browser and recompute the dashboard instantly.</p>
+        <div class="action-bar">
+          <button class="btn" id="recomputeBtn">Recompute</button>
+          <button class="btn secondary" id="resetBtn">Reset to defaults</button>
+          <button class="btn ghost" id="exportBtn">Export JSON</button>
+          <button class="btn ghost" id="importBtn">Import JSON</button>
+          <input type="file" id="importFile" accept="application/json" style="display:none">
+          <div class="spacer"></div>
+          <span class="muted-text" id="lastSaved">—</span>
+        </div>
+        <div class="input-grid" id="assumptionsGrid"></div>
+        <div class="insight info" id="assumptionInsight"></div>
+      </div>
+    </section>
+
+    <!-- ===================== EV RAMP CURVE ===================== -->
+    <section id="ramp">
+      <h2><span class="ico">📈</span> EV Ramp Curve</h2>
+      <div class="card">
+        <p class="section-intro">Monthly active EV count built from the ramp-start month, ramp duration and S-curve steepness. Peer overlays and milestones can be toggled on the chart.</p>
+        <div class="peer-chips" id="peerChips"></div>
+        <div class="chart-wrapper"><canvas id="rampChart"></canvas></div>
+        <h3>Ramp parameters</h3>
+        <div class="input-grid" id="rampParamsGrid"></div>
+        <div class="insight" id="rampInsight"></div>
+      </div>
+    </section>
+
+    <!-- ===================== PEER OVERLAYS & MILESTONES ===================== -->
+    <section id="peers">
+      <h2><span class="ico">🏁</span> Peer Overlays &amp; Milestones</h2>
+      <div class="card">
+        <p class="section-intro">Benchmark against peer fleets. Each peer carries a final EV count, start month and ramp duration; milestones (e.g. pilot, 25%, 50%, 100%) are plotted as vertical markers when a peer is active.</p>
+        <div class="table-wrap">
+          <table id="peerTable">
+            <thead>
+              <tr><th>Peer</th><th>Final EVs</th><th>Start month</th><th>Ramp (mo)</th><th>Steepness</th><th>Milestones</th><th>Active</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="action-bar" style="margin-top:14px;">
+          <button class="btn secondary" id="addPeerBtn">+ Add peer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MANUAL CHECKPOINTS ===================== -->
+    <section id="checkpoints">
+      <h2><span class="ico">🚩</span> Manual Checkpoints</h2>
+      <div class="card">
+        <p class="section-intro">Track strategic checkpoints with dates, owners and notes. Checkpoints are editable and feed the milestone markers on the ramp chart.</p>
+        <ul class="checkpoint-list" id="checkpointList"></ul>
+        <div class="action-bar" style="margin-top:14px;">
+          <button class="btn secondary" id="addCheckpointBtn">+ Add checkpoint</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SUPPLY-CHANNEL VENDOR CAPACITY ===================== -->
+    <section id="supply">
+      <h2><span class="ico">🔌</span> Supply-Channel Vendor Capacity</h2>
+      <div class="card">
+        <p class="section-intro">Model per-vendor monthly vehicle allocation capacity and lead time. The combined supply curve is plotted against demand so ramp feasibility is visible at a glance.</p>
+        <div id="vendorList"></div>
+        <div class="action-bar" style="margin-top:14px;">
+          <button class="btn secondary" id="addVendorBtn">+ Add vendor</button>
+          <div class="spacer"></div>
+          <span class="muted-text" id="supplySummary"></span>
+        </div>
+        <h3>Supply vs Demand</h3>
+        <div class="chart-wrapper"><canvas id="supplyChart"></canvas></div>
+        <div class="insight" id="supplyInsight"></div>
+      </div>
+    </section>
+
+    <!-- ===================== PROJECT-IMPACT CARDS ===================== -->
+    <section id="impact">
+      <h2><span class="ico">🎯</span> Project-Impact Cards</h2>
+      <div class="card">
+        <p class="section-intro">Headline outcomes recomputed live from the assumptions: fleet electrification, CO₂ avoided, operating-cost delta, capex and payback.</p>
+        <div class="summary-grid" id="impactCards"></div>
+      </div>
+    </section>
+
+    <!-- ===================== CITY-LEVEL ROLLOUT ===================== -->
+    <section id="cities">
+      <h2><span class="ico">🏙️</span> City-Level Rollout</h2>
+      <div class="card">
+        <p class="section-intro">Per-city phasing with target EV count, launch month and current status. Totals reconcile to the fleet assumption target.</p>
+        <div class="table-wrap">
+          <table id="cityTable" class="city-table">
+            <thead>
+              <tr><th>City</th><th>Phase</th><th>Target EVs</th><th>Launch month</th><th>Status</th><th>% of fleet</th></tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot>
+              <tr style="font-weight:700;background:#f9fafb;">
+                <td>Total</td><td></td><td id="cityTotalEVs">0</td><td></td><td></td><td id="cityTotalPct">0%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="action-bar" style="margin-top:14px;">
+          <button class="btn secondary" id="addCityBtn">+ Add city</button>
+        </div>
+        <h3>City EV distribution</h3>
+        <div class="chart-wrapper"><canvas id="cityChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ===================== ROADMAP TABLE ===================== -->
+    <section id="roadmap">
+      <h2><span class="ico">🗺️</span> Roadmap</h2>
+      <div class="card">
+        <p class="section-intro">Quarter-by-quarter rollout map. Edit a cell's phase to flip its state between Plan, Pilot and Live.</p>
+        <div class="table-wrap"><div class="roadmap-grid" id="roadmapGrid"></div></div>
+        <div class="insight info" id="roadmapLegend" style="margin-top:14px;">
+          Legend: <span class="status-pill planned">Plan</span> &nbsp;
+          <span class="status-pill inprogress">Pilot</span> &nbsp;
+          <span class="status-pill done">Live</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SOURCES ===================== -->
+    <section id="sources">
+      <h2><span class="ico">🔗</span> External Sources</h2>
+      <div class="card">
+        <p class="section-intro">Reference links underpinning the charter assumptions. These open in a new tab.</p>
+        <div class="sources" id="sourcesList"></div>
+      </div>
+    </section>
+
+    <footer style="text-align:center;color:var(--muted);font-size:12px;margin-top:24px;">
+      Instamart EV Fleet Charter · self-contained HTML · data stored locally in your browser ·
+      <a href="#assumptions" style="color:var(--primary);">back to top</a>
+    </footer>
+  </div>
+
+  <script>
+  /* =========================================================================
+     Instamart EV Fleet Charter — single-file application
+     State is persisted to localStorage under CHARTER_KEY and rebuilt on load.
+     ========================================================================= */
+  (function () {
+    'use strict';
+
+    const CHARTER_KEY = 'instamart-ev-fleet-charter-v1';
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const fmt = n => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+    const fmtPct = n => (n == null || isNaN(n)) ? '—' : (n * 100).toFixed(1) + '%';
+    const fmtINR = n => {
+      if (n == null || isNaN(n)) return '—';
+      const abs = Math.abs(n);
+      if (abs >= 1e7) return '₹' + (n / 1e7).toFixed(2) + ' Cr';
+      if (abs >= 1e5) return '₹' + (n / 1e5).toFixed(2) + ' L';
+      return '₹' + fmt(n);
+    };
+
+    /* ---------- Default state ---------- */
+    const DEFAULTS = {
+      assumptions: {
+        fleetTarget: 15000,        // final active EVs
+        rampStartMonth: 1,         // 1-12 (month index of start)
+        rampStartYear: 2025,
+        rampDuration: 30,          // months to reach target
+        rampSteepness: 6,           // logistic k
+        avgDailyKm: 90,
+        workingDays: 26,
+        iceEfficiency: 35,         // km/l for ICE
+        evEfficiency: 0.18,        // kWh/km
+        dieselPrice: 92,           // ₹/L
+        electricityPrice: 8.5,     // ₹/kWh
+        iceMaintenance: 4.2,       // ₹/km
+        evMaintenance: 1.1,        // ₹/km
+        evCapexPerVehicle: 165000, // ₹
+        iceCapexPerVehicle: 70000,
+        co2PerLitreDiesel: 2.68,   // kg CO2 / L
+        co2PerKwhGrid: 0.71        // kg CO2 / kWh
+      },
+      rampParams: {
+        showPeers: true,
+        showMilestones: true,
+        showSupply: true,
+        horizonMonths: 36
+      },
+      peers: [
+        { name: 'Peer A (top metro fleet)', finalEVs: 22000, startMonth: 1, startYear: 2025, duration: 36, steepness: 5, active: true },
+        { name: 'Peer B (national quick-commerce)', finalEVs: 18000, startMonth: 1, startYear: 2025, duration: 30, steepness: 6, active: true },
+        { name: 'Peer C (regional 3PL)', finalEVs: 9000, startMonth: 1, startYear: 2025, duration: 24, steepness: 7, active: false }
+      ],
+      checkpoints: [
+        { date: '2025-03-31', title: 'Pilot kickoff — 3 cities, 250 EVs', note: 'Validate charging uptime & rider NPS.', owner: 'Fleet PMO', done: false },
+        { date: '2025-09-30', title: '25% electrification milestone', note: 'Supply channel contract re-baselining.', owner: 'Procurement', done: false },
+        { date: '2026-06-30', title: '50% electrification milestone', note: 'Swap-station network at parity.', owner: 'Infra', done: false },
+        { date: '2027-03-31', title: '100% electrification — target', note: 'Full ICE exit in charter cities.', owner: 'Fleet PMO', done: false }
+      ],
+      vendors: [
+        { name: 'OEM Partner — North', monthlyCapacity: 600, leadMonths: 2, share: 0.40 },
+        { name: 'OEM Partner — South', monthlyCapacity: 500, leadMonths: 3, share: 0.30 },
+        { name: 'Lease aggregator', monthlyCapacity: 350, leadMonths: 1, share: 0.20 },
+        { name: 'Spot / 3PL reserve', monthlyCapacity: 150, leadMonths: 1, share: 0.10 }
+      ],
+      cities: [
+        { city: 'Bengaluru',   phase: 'Phase 1', targetEVs: 2800, launchMonth: 1,  launchYear: 2025, status: 'Live' },
+        { city: 'Hyderabad',   phase: 'Phase 1', targetEVs: 2200, launchMonth: 3,  launchYear: 2025, status: 'Live' },
+        { city: 'Mumbai',       phase: 'Phase 1', targetEVs: 2600, launchMonth: 5,  launchYear: 2025, status: 'Pilot' },
+        { city: 'NCR',          phase: 'Phase 2', targetEVs: 3000, launchMonth: 9,  launchYear: 2025, status: 'Pilot' },
+        { city: 'Pune',         phase: 'Phase 2', targetEVs: 1400, launchMonth: 12, launchYear: 2025, status: 'Plan' },
+        { city: 'Chennai',      phase: 'Phase 2', targetEVs: 1800, launchMonth: 3,  launchYear: 2026, status: 'Plan' },
+        { city: 'Kolkata',      phase: 'Phase 3', targetEVs: 1200, launchMonth: 6,  launchYear: 2026, status: 'Plan' }
+      ],
+      roadmap: {
+        cols: 8, // quarters
+        rows: [
+          { label: 'Charging infra', cells: ['Live','Live','Pilot','Pilot','Plan','Plan','',''] },
+          { label: 'Rider training',  cells: ['Live','Live','Live','Pilot','Pilot','Plan','Plan',''] },
+          { label: 'OEM supply',      cells: ['Pilot','Live','Live','Live','Pilot','Plan','Plan',''] },
+          { label: 'City rollout',   cells: ['Live','Live','Pilot','Pilot','Pilot','Plan','Plan',''] },
+          { label: 'Policy & permits',cells: ['Live','Live','Live','Live','Pilot','Pilot','Plan',''] }
+        ]
+      },
+      sources: [
+        { label: 'NITI Aayog — E-Mobility', url: 'https://e-amrit.niti.gov.in/', type: 'Policy' },
+        { label: 'Vahan Dashboard — MoRTH', url: 'https://vahan.parivahan.gov.in/', type: 'Registration data' },
+        { label: 'BEE — Charging guidelines', url: 'https://beeindia.gov.in/', type: 'Standards' },
+        { label: 'ICCT — India EV outlook', url: 'https://theicct.org/area/india/', type: 'Research' },
+        { label: 'Swiggy Instamart blog', url: 'https://www.swiggy.com/instamart', type: 'Internal' }
+      ]
+    };
+
+    /* ---------- State ---------- */
+    let state = null;
+    let charts = { ramp: null, supply: null, city: null };
+    const $ = id => document.getElementById(id);
+
+    /* ---------- Persistence ---------- */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(CHARTER_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // shallow-merge with defaults to tolerate new keys
+          state = deepMerge(structuredClone(DEFAULTS), parsed);
+        } else {
+          state = structuredClone(DEFAULTS);
+        }
+      } catch (e) {
+        console.warn('Failed to load charter state, using defaults', e);
+        state = structuredClone(DEFAULTS);
+      }
+    }
+    function deepMerge(base, over) {
+      if (Array.isArray(base) || Array.isArray(over)) return over === undefined ? base : over;
+      if (typeof base === 'object' && base && typeof over === 'object' && over) {
+        for (const k of Object.keys(over)) base[k] = deepMerge(base[k], over[k]);
+        return base;
+      }
+      return over === undefined ? base : over;
+    }
+    let saveTimer = null;
+    function saveState(notify) {
+      const dot = $('saveDot'), txt = $('saveText');
+      if (notify !== false) { dot.classList.add('saving'); txt.textContent = 'Saving…'; }
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(CHARTER_KEY, JSON.stringify(state));
+          const now = new Date();
+          const ts = now.toLocaleString();
+          $('lastSaved').textContent = 'Last saved: ' + ts;
+          dot.classList.remove('saving');
+          txt.textContent = 'Saved';
+        } catch (e) {
+          console.warn('Save failed', e);
+          txt.textContent = 'Save failed';
+          dot.classList.remove('saving');
+        }
+      }, 350);
+    }
+    function resetState() {
+      if (!confirm('Reset all charter assumptions, peers, checkpoints, vendors, cities and roadmap to defaults? This cannot be undone.')) return;
+      state = structuredClone(DEFAULTS);
+      saveState();
+      renderAll();
+    }
+
+    /* ---------- Math: logistic ramp ---------- */
+    // Returns cumulative active EVs at month index m (0-based from start).
+    // Standard ascending logistic (S-curve): rises from ~0 to fleetTarget,
+    // with the inflection at the midpoint of the ramp duration.
+    function rampValue(target, duration, steepness, m) {
+      if (!duration || duration <= 0) return m >= 0 ? target : 0;
+      if (m <= 0) return 0;
+      // Clamp to the full target at and beyond the ramp duration so the
+      // charter shows exactly 100% electrification once the ramp completes.
+      if (m >= duration) return target;
+      const mid = duration / 2;
+      const k = steepness || 6;
+      const scale = duration / (2 * k); // larger k => sharper transition
+      const frac = 1 / (1 + Math.exp(-(m - mid) / scale));
+      return Math.max(0, Math.min(target, target * frac));
+    }
+    function monthsFromStart(startMonth, startYear, refMonth, refYear) {
+      return (refYear - startYear) * 12 + (refMonth - startMonth);
+    }
+    function monthLabel(idx, startMonth, startYear) {
+      const total = (startYear * 12 + (startMonth - 1)) + idx;
+      const y = Math.floor(total / 12);
+      const m = ((total % 12) + 12) % 12;
+      return MONTHS[m] + " '" + String(y).slice(2);
+    }
+    function monthLabelAbs(month, year) {
+      return MONTHS[(month - 1) % 12] + " '" + String(year).slice(2);
+    }
+
+    /* ---------- Render: assumptions ---------- */
+    const ASSUMPTION_FIELDS = [
+      ['fleetTarget','Fleet target (final active EVs)','number',1,'vehicles'],
+      ['rampStartMonth','Ramp start month','number',1,'1-12'],
+      ['rampStartYear','Ramp start year','number',2025,'year'],
+      ['rampDuration','Ramp duration','number',1,'months'],
+      ['rampSteepness','Ramp steepness (k)','number',1,'logistic k'],
+      ['avgDailyKm','Avg daily km / vehicle','number',1,'km'],
+      ['workingDays','Working days / month','number',1,'days'],
+      ['iceEfficiency','ICE efficiency','number',0.1,'km/L'],
+      ['evEfficiency','EV efficiency','number',0.001,'kWh/km'],
+      ['dieselPrice','Diesel price','number',0.01,'₹/L'],
+      ['electricityPrice','Electricity price','number',0.01,'₹/kWh'],
+      ['iceMaintenance','ICE maintenance','number',0.01,'₹/km'],
+      ['evMaintenance','EV maintenance','number',0.01,'₹/km'],
+      ['evCapexPerVehicle','EV capex / vehicle','number',1000,'₹'],
+      ['iceCapexPerVehicle','ICE capex / vehicle','number',1000,'₹'],
+      ['co2PerLitreDiesel','CO₂ per litre diesel','number',0.001,'kg/L'],
+      ['co2PerKwhGrid','CO₂ per kWh (grid)','number',0.001,'kg/kWh']
+    ];
+    function renderAssumptions() {
+      const grid = $('assumptionsGrid');
+      grid.innerHTML = '';
+      ASSUMPTION_FIELDS.forEach(([key, label, type, step, unit]) => {
+        const g = document.createElement('div');
+        g.className = 'input-group';
+        const lbl = document.createElement('label');
+        lbl.textContent = label;
+        lbl.htmlFor = 'ass-' + key;
+        const inp = document.createElement('input');
+        inp.type = type; inp.step = step; inp.id = 'ass-' + key; inp.value = state.assumptions[key];
+        inp.addEventListener('input', () => {
+          const v = type === 'number' ? parseFloat(inp.value) : inp.value;
+          state.assumptions[key] = isNaN(v) ? 0 : v;
+          saveState();
+          renderImpact();
+          renderRampChart();
+          renderSupplyChart();
+          renderAssumptionInsight();
+        });
+        const u = document.createElement('div'); u.className = 'unit'; u.textContent = unit;
+        g.appendChild(lbl); g.appendChild(inp); g.appendChild(u);
+        grid.appendChild(g);
+      });
+      renderAssumptionInsight();
+    }
+    function renderAssumptionInsight() {
+      const a = state.assumptions;
+      const endDate = new Date(a.rampStartYear, a.rampStartMonth - 1 + a.rampDuration, 1);
+      const el = $('assumptionInsight');
+      el.textContent = 'Target of ' + fmt(a.fleetTarget) + ' EVs reached by ' +
+        monthLabelAbs(endDate.getMonth() + 1, endDate.getFullYear()) +
+        ' over a ' + a.rampDuration + '-month S-curve ramp starting ' +
+        monthLabelAbs(a.rampStartMonth, a.rampStartYear) + '.';
+    }
+
+    /* ---------- Render: ramp params ---------- */
+    function renderRampParams() {
+      const grid = $('rampParamsGrid');
+      grid.innerHTML = '';
+      const make = (key, label, step, unit) => {
+        const g = document.createElement('div'); g.className = 'input-group';
+        const l = document.createElement('label'); l.textContent = label; l.htmlFor = 'rp-' + key;
+        const i = document.createElement('input'); i.type = 'number'; i.step = step; i.id = 'rp-' + key; i.value = state.rampParams[key];
+        i.addEventListener('input', () => { state.rampParams[key] = parseFloat(i.value) || 0; saveState(); renderRampChart(); renderSupplyChart(); });
+        const u = document.createElement('div'); u.className = 'unit'; u.textContent = unit;
+        g.append(l, i, u); grid.appendChild(g);
+      };
+      make('horizonMonths','Chart horizon (months)',1,'months');
+      const makeChk = (key, label) => {
+        const g = document.createElement('div'); g.className = 'input-group';
+        const l = document.createElement('label'); l.textContent = label; l.style.display='flex'; l.style.alignItems='center'; l.style.gap='8px';
+        const i = document.createElement('input'); i.type='checkbox'; i.checked = !!state.rampParams[key]; i.style.width='auto';
+        i.addEventListener('change', () => { state.rampParams[key] = i.checked; saveState(); renderRampChart(); });
+        l.prepend(i); g.appendChild(l); grid.appendChild(g);
+      };
+      makeChk('showPeers','Show peer overlays');
+      makeChk('showMilestones','Show milestone markers');
+      makeChk('showSupply','Show supply ceiling');
+    }
+
+    /* ---------- Render: peer chips + table ---------- */
+    const PEER_COLORS = ['#8b5cf6','#ec4899','#0ea5e9','#f97316','#14b8a6','#6366f1'];
+    function renderPeerChips() {
+      const wrap = $('peerChips'); wrap.innerHTML = '';
+      state.peers.forEach((p, i) => {
+        const chip = document.createElement('span');
+        chip.className = 'peer-chip' + (p.active ? ' active' : '');
+        chip.innerHTML = '<span class="peer-swatch" style="background:' + PEER_COLORS[i % PEER_COLORS.length] + '"></span>' +
+          escapeHtml(p.name);
+        chip.addEventListener('click', () => { p.active = !p.active; saveState(); renderPeerChips(); renderPeerTable(); renderRampChart(); });
+        wrap.appendChild(chip);
+      });
+    }
+    function renderPeerTable() {
+      const tbody = $('peerTable').querySelector('tbody');
+      tbody.innerHTML = '';
+      state.peers.forEach((p, i) => {
+        const tr = document.createElement('tr');
+        const mk = (val, type, step) => {
+          const td = document.createElement('td');
+          const inp = document.createElement('input');
+          inp.type = type; inp.value = val; if (step) inp.step = step;
+          return { td, inp };
+        };
+        const nameCell = mk(p.name, 'text'); nameCell.inp.addEventListener('input', () => { p.name = nameCell.inp.value; saveState(); renderPeerChips(); });
+        const fin = mk(p.finalEVs, 'number', 1); fin.inp.addEventListener('input', () => { p.finalEVs = +fin.inp.value || 0; saveState(); renderRampChart(); });
+        const sm = mk(p.startMonth, 'number', 1); sm.inp.min=1; sm.inp.max=12; sm.inp.addEventListener('input', () => { p.startMonth = Math.min(12,Math.max(1,+sm.inp.value||1)); saveState(); renderRampChart(); });
+        const dur = mk(p.duration, 'number', 1); dur.inp.addEventListener('input', () => { p.duration = +dur.inp.value || 1; saveState(); renderRampChart(); });
+        const steep = mk(p.steepness, 'number', 0.1); steep.inp.addEventListener('input', () => { p.steepness = +steep.inp.value || 1; saveState(); renderRampChart(); });
+        const ms = document.createElement('td'); ms.textContent = '25/50/100%';
+        const actTd = document.createElement('td');
+        const chk = document.createElement('input'); chk.type='checkbox'; chk.checked = !!p.active;
+        chk.addEventListener('change', () => { p.active = chk.checked; saveState(); renderPeerChips(); renderRampChart(); });
+        actTd.appendChild(chk);
+        const delTd = document.createElement('td');
+        const delBtn = document.createElement('button'); delBtn.className='icon-btn'; delBtn.textContent='Remove';
+        delBtn.addEventListener('click', () => { state.peers.splice(i,1); saveState(); renderPeerChips(); renderPeerTable(); renderRampChart(); });
+        delTd.appendChild(delBtn);
+        [nameCell.td, fin.td, sm.td, dur.td, steep.td, ms, actTd, delTd].forEach(td => tr.appendChild(td));
+        tbody.appendChild(tr);
+      });
+    }
+    function addPeer() {
+      state.peers.push({ name:'New peer', finalEVs:5000, startMonth:1, startYear:2025, duration:24, steepness:6, active:true });
+      saveState(); renderPeerChips(); renderPeerTable(); renderRampChart();
+    }
+
+    /* ---------- Render: checkpoints ---------- */
+    function renderCheckpoints() {
+      const list = $('checkpointList'); list.innerHTML = '';
+      state.checkpoints.forEach((c, i) => {
+        const li = document.createElement('li'); li.className = 'checkpoint-item';
+        const dateWrap = document.createElement('div'); dateWrap.className = 'checkpoint-date';
+        const d = document.createElement('input'); d.type='date'; d.value = c.date;
+        d.addEventListener('change', () => { c.date = d.value; saveState(); renderRampChart(); });
+        dateWrap.appendChild(d);
+        const body = document.createElement('div'); body.className='checkpoint-body';
+        const title = document.createElement('input'); title.type='text'; title.className='title'; title.value = c.title;
+        title.addEventListener('input', () => { c.title = title.value; saveState(); });
+        const note = document.createElement('textarea'); note.rows=1; note.value = c.note;
+        note.addEventListener('input', () => { c.note = note.value; saveState(); });
+        const owner = document.createElement('input'); owner.type='text'; owner.placeholder='Owner'; owner.value = c.owner || ''; owner.style.width='48%'; owner.style.marginRight='4%';
+        owner.addEventListener('input', () => { c.owner = owner.value; saveState(); });
+        const doneChk = document.createElement('input'); doneChk.type='checkbox'; doneChk.checked=!!c.done; doneChk.id='cpd'+i;
+        const doneLbl = document.createElement('label'); doneLbl.htmlFor='cpd'+i; doneLbl.className='cp-status'; doneLbl.textContent='Done'; doneLbl.style.marginLeft='6px';
+        const doneWrap = document.createElement('div'); doneWrap.style.display='flex'; doneWrap.style.alignItems='center'; doneWrap.style.marginBottom='6px';
+        doneWrap.append(doneChk, doneLbl);
+        doneChk.addEventListener('change', () => { c.done = doneChk.checked; saveState(); renderRampChart(); });
+        const actions = document.createElement('div'); actions.className='checkpoint-actions';
+        const upBtn = document.createElement('button'); upBtn.className='icon-btn'; upBtn.textContent='▲';
+        upBtn.addEventListener('click', () => { if(i>0){ [state.checkpoints[i-1], state.checkpoints[i]] = [state.checkpoints[i], state.checkpoints[i-1]]; saveState(); renderCheckpoints(); renderRampChart(); } });
+        const downBtn = document.createElement('button'); downBtn.className='icon-btn'; downBtn.textContent='▼';
+        downBtn.addEventListener('click', () => { if(i<state.checkpoints.length-1){ [state.checkpoints[i+1], state.checkpoints[i]] = [state.checkpoints[i], state.checkpoints[i+1]]; saveState(); renderCheckpoints(); renderRampChart(); } });
+        const delBtn = document.createElement('button'); delBtn.className='icon-btn'; delBtn.textContent='Remove';
+        delBtn.addEventListener('click', () => { state.checkpoints.splice(i,1); saveState(); renderCheckpoints(); renderRampChart(); });
+        actions.append(upBtn, downBtn, delBtn);
+        body.append(title, note, doneWrap, owner, actions);
+        li.append(dateWrap, body);
+        list.appendChild(li);
+      });
+    }
+    function addCheckpoint() {
+      state.checkpoints.push({ date: new Date().toISOString().slice(0,10), title:'New checkpoint', note:'', owner:'', done:false });
+      saveState(); renderCheckpoints(); renderRampChart();
+    }
+
+    /* ---------- Render: vendors ---------- */
+    function renderVendors() {
+      const wrap = $('vendorList'); wrap.innerHTML = '';
+      state.vendors.forEach((v, i) => {
+        const row = document.createElement('div'); row.className='vendor-row';
+        const mk = (val, label, type, step) => {
+          const g = document.createElement('div'); g.className='input-group';
+          const l = document.createElement('label'); l.textContent = label;
+          const inp = document.createElement('input'); inp.type=type; inp.value=val; if(step) inp.step=step;
+          g.append(l, inp); return { g, inp };
+        };
+        const name = mk(v.name, 'Vendor', 'text');
+        name.inp.addEventListener('input', () => { v.name = name.inp.value; saveState(); });
+        const cap = mk(v.monthlyCapacity, 'Monthly capacity', 'number', 1);
+        cap.inp.addEventListener('input', () => { v.monthlyCapacity = +cap.inp.value||0; saveState(); renderSupplyChart(); renderSupplySummary(); });
+        const lead = mk(v.leadMonths, 'Lead (months)', 'number', 1);
+        lead.inp.addEventListener('input', () => { v.leadMonths = +lead.inp.value||0; saveState(); renderSupplyChart(); });
+        const share = mk(v.share, 'Share', 'number', 0.01);
+        share.inp.addEventListener('input', () => { v.share = +share.inp.value||0; saveState(); renderSupplyChart(); renderSupplySummary(); });
+        const delG = document.createElement('div'); delG.className='input-group';
+        const delBtn = document.createElement('button'); delBtn.className='icon-btn'; delBtn.textContent='Remove'; delBtn.style.marginTop='18px';
+        delBtn.addEventListener('click', () => { state.vendors.splice(i,1); saveState(); renderVendors(); renderSupplyChart(); renderSupplySummary(); });
+        delG.appendChild(delBtn);
+        row.append(name.g, cap.g, lead.g, share.g, delG);
+        wrap.appendChild(row);
+      });
+      renderSupplySummary();
+    }
+    function renderSupplySummary() {
+      const totalCap = state.vendors.reduce((s,v)=>s+(+v.monthlyCapacity||0),0);
+      const totalShare = state.vendors.reduce((s,v)=>s+(+v.share||0),0);
+      $('supplySummary').textContent = 'Combined monthly capacity: ' + fmt(totalCap) + ' veh · allocated share: ' + (totalShare*100).toFixed(0) + '%';
+    }
+    function addVendor() {
+      state.vendors.push({ name:'New vendor', monthlyCapacity:200, leadMonths:2, share:0.10 });
+      saveState(); renderVendors(); renderSupplyChart();
+    }
+
+    /* ---------- Render: cities ---------- */
+    function renderCities() {
+      const tbody = $('cityTable').querySelector('tbody'); tbody.innerHTML = '';
+      state.cities.forEach((c, i) => {
+        const tr = document.createElement('tr');
+        const mkInput = (val, type, step) => { const inp = document.createElement('input'); inp.type=type; inp.value=val; if(step) inp.step=step; return inp; };
+        const name = mkInput(c.city,'text'); name.addEventListener('input',()=>{c.city=name.value;saveState();renderCityChart();});
+        const phase = document.createElement('select');
+        ['Phase 1','Phase 2','Phase 3','Phase 4'].forEach(p=>{ const o=document.createElement('option');o.value=p;o.textContent=p;if(p===c.phase)o.selected=true;phase.appendChild(o); });
+        phase.addEventListener('change',()=>{c.phase=phase.value;saveState();renderCityChart();});
+        const tgt = mkInput(c.targetEVs,'number',1); tgt.addEventListener('input',()=>{c.targetEVs=+tgt.value||0;saveState();renderCityTotals();renderCityChart();});
+        const lm = mkInput(c.launchMonth,'number',1); lm.min=1;lm.max=12;lm.addEventListener('input',()=>{c.launchMonth=Math.min(12,Math.max(1,+lm.value||1));saveState();});
+        const status = document.createElement('select');
+        ['Plan','Pilot','Live','At risk'].forEach(s=>{ const o=document.createElement('option');o.value=s;o.textContent=s;if(s===c.status)o.selected=true;status.appendChild(o); });
+        status.addEventListener('change',()=>{c.status=status.value;saveState();renderCities();});
+        const pctTd = document.createElement('td');
+        const delBtn = document.createElement('button'); delBtn.className='icon-btn'; delBtn.textContent='Remove';
+        delBtn.addEventListener('click',()=>{state.cities.splice(i,1);saveState();renderCities();renderCityChart();});
+        [name, phase, tgt, lm, status, pctTd].forEach(el=>{ const td=document.createElement('td'); td.appendChild(el); tr.appendChild(td); });
+        const delTd=document.createElement('td'); delTd.appendChild(delBtn); tr.appendChild(delTd);
+        tbody.appendChild(tr);
+      });
+      renderCityTotals();
+    }
+    function renderCityTotals() {
+      const totalEVs = state.cities.reduce((s,c)=>s+(+c.targetEVs||0),0);
+      $('cityTotalEVs').textContent = fmt(totalEVs);
+      const target = state.assumptions.fleetTarget || 1;
+      const rows = $('cityTable').querySelectorAll('tbody tr');
+      let pctSum = 0;
+      state.cities.forEach((c,i)=>{
+        const pct = target ? c.targetEVs / target : 0;
+        pctSum += pct;
+        const pctTd = rows[i] && rows[i].children[5];
+        if (pctTd) pctTd.textContent = fmtPct(pct);
+      });
+      $('cityTotalPct').textContent = fmtPct(target ? totalEVs/target : 0);
+    }
+    function addCity() {
+      state.cities.push({ city:'New city', phase:'Phase 3', targetEVs:800, launchMonth:6, launchYear:2026, status:'Plan' });
+      saveState(); renderCities(); renderCityChart();
+    }
+
+    /* ---------- Render: roadmap ---------- */
+    function renderRoadmap() {
+      const grid = $('roadmapGrid'); grid.innerHTML='';
+      const cols = state.roadmap.cols || 8;
+      grid.style.setProperty('--cols', cols);
+      // header row: empty corner + quarter labels
+      const corner = document.createElement('div'); corner.className='rl'; corner.textContent='Workstream';
+      grid.appendChild(corner);
+      for (let q=0; q<cols; q++) {
+        const h = document.createElement('div'); h.className='rh';
+        const startYear = 2025; const yr = startYear + Math.floor(q/4);
+        const qq = (q % 4) + 1;
+        h.textContent = 'Q' + qq + " '" + String(yr).slice(2);
+        grid.appendChild(h);
+      }
+      state.roadmap.rows.forEach((row, ri) => {
+        const label = document.createElement('div'); label.className='rl'; label.textContent = row.label;
+        grid.appendChild(label);
+        for (let q=0; q<cols; q++) {
+          const val = row.cells[q] || '';
+          const cell = document.createElement('div'); cell.className='roadmap-cell';
+          cell.classList.add(val==='Live'?'rc-live':val==='Pilot'?'rc-pilot':val==='Plan'?'rc-plan':'rc-empty');
+          cell.textContent = val || '—';
+          cell.title = 'Click to cycle Plan → Pilot → Live → (clear)';
+          cell.style.cursor='pointer';
+          cell.addEventListener('click', () => {
+            const next = { '':'Plan','Plan':'Pilot','Pilot':'Live','Live':'' };
+            row.cells[q] = next[val] !== undefined ? next[val] : 'Plan';
+            saveState(); renderRoadmap();
+          });
+          grid.appendChild(cell);
+        }
+      });
+    }
+
+    /* ---------- Render: sources ---------- */
+    function renderSources() {
+      const wrap = $('sourcesList'); wrap.innerHTML='';
+      state.sources.forEach((s,i) => {
+        const a = document.createElement('a'); a.className='source-link'; a.href=s.url; a.target='_blank'; a.rel='noopener noreferrer';
+        a.innerHTML = '🔗 ' + escapeHtml(s.label) + ' <span class="src-type">' + escapeHtml(s.type||'link') + '</span>';
+        wrap.appendChild(a);
+      });
+    }
+
+    /* ---------- Render: impact cards ---------- */
+    function renderImpact() {
+      const a = state.assumptions;
+      const grid = $('impactCards'); grid.innerHTML='';
+      // electrification at end of horizon
+      const horizon = Math.max(state.rampParams.horizonMonths || 36, a.rampDuration);
+      const evsAtHorizon = rampValue(a.fleetTarget, a.rampDuration, a.rampSteepness, horizon);
+      const electrificationPct = a.fleetTarget ? evsAtHorizon / a.fleetTarget : 0;
+      // annual km per vehicle
+      const annualKm = a.avgDailyKm * a.workingDays * 12;
+      // ICE energy per vehicle per year (litres)
+      const iceLitres = annualKm / a.iceEfficiency;
+      const evKwh = annualKm * a.evEfficiency;
+      // operating cost deltas per vehicle per year
+      const iceOpex = iceLitres * a.dieselPrice + annualKm * a.iceMaintenance;
+      const evOpex = evKwh * a.electricityPrice + annualKm * a.evMaintenance;
+      const opexDeltaPerVeh = iceOpex - evOpex; // positive = EV saves
+      const annualOpexSaving = opexDeltaPerVeh * evsAtHorizon;
+      // capex delta
+      const capexDeltaPerVeh = a.evCapexPerVehicle - a.iceCapexPerVehicle;
+      const totalCapex = capexDeltaPerVeh * evsAtHorizon;
+      // payback (years)
+      const payback = opexDeltaPerVeh > 0 ? capexDeltaPerVeh / opexDeltaPerVeh : Infinity;
+      // CO2 avoided per vehicle per year (kg)
+      const iceCo2 = iceLitres * a.co2PerLitreDiesel;
+      const evCo2 = evKwh * a.co2PerKwhGrid;
+      const co2AvoidedPerVeh = iceCo2 - evCo2;
+      const annualCo2Avoided = co2AvoidedPerVeh * evsAtHorizon; // kg/yr
+
+      const cards = [
+        { cls:'success', h4:'Active EVs at horizon', big: fmt(evsAtHorizon), sub:'of ' + fmt(a.fleetTarget) + ' target (' + fmtPct(electrificationPct) + ')' },
+        { cls:'info',    h4:'Annual opex saving', big: fmtINR(annualOpexSaving), sub:'₹' + fmt(Math.round(opexDeltaPerVeh)) + ' / vehicle / yr vs ICE' },
+        { cls:'warning',h4:'Incremental EV capex', big: fmtINR(totalCapex), sub:'₹' + fmt(a.evCapexPerVehicle) + ' EV vs ₹' + fmt(a.iceCapexPerVehicle) + ' ICE' },
+        { cls:'success',h4:'Payback period', big: isFinite(payback) ? payback.toFixed(1) + ' yr' : '—', sub:'capex ÷ annual opex saving' },
+        { cls:'success',h4:'CO₂ avoided / yr', big: fmt(Math.round(annualCo2Avoided/1000)) + ' t', sub:(co2AvoidedPerVeh/1000).toFixed(2) + ' t / vehicle / yr' },
+        { cls:'info',    h4:'Energy switch', big: a.evEfficiency.toFixed(2) + ' kWh', sub:'vs ' + a.iceEfficiency.toFixed(1) + ' km/L ICE' }
+      ];
+      cards.forEach(c => {
+        const card = document.createElement('div'); card.className='summary-card ' + c.cls;
+        card.innerHTML = '<h4>'+c.h4+'</h4><div class="big-number">'+c.big+'</div><div class="small-number">'+c.sub+'</div>';
+        grid.appendChild(card);
+      });
+      // ramp insight
+      const insight = $('rampInsight');
+      if (insight) insight.textContent = 'At the ' + horizon + '-month horizon the fleet is ' + fmtPct(electrificationPct) + ' electrified, saving ' + fmtINR(annualOpexSaving) + '/yr in opex and avoiding ' + fmt(Math.round(annualCo2Avoided/1000)) + ' t CO₂.';
+    }
+
+    /* ---------- Chart: ramp ---------- */
+    function buildDatasets() {
+      const a = state.assumptions;
+      const horizon = Math.max(state.rampParams.horizonMonths || 36, a.rampDuration);
+      const labels = [];
+      const own = [];
+      for (let m = 0; m <= horizon; m++) {
+        labels.push(monthLabel(m, a.rampStartMonth, a.rampStartYear));
+        own.push(Math.round(rampValue(a.fleetTarget, a.rampDuration, a.rampSteepness, m)));
+      }
+      const datasets = [{
+        label: 'Instamart fleet',
+        data: own,
+        borderColor: '#0a7c4a',
+        backgroundColor: 'rgba(10,124,74,0.12)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        borderWidth: 2.5
+      }];
+      if (state.rampParams.showPeers) {
+        state.peers.forEach((p, i) => {
+          if (!p.active) return;
+          datasets.push({
+            label: p.name,
+            data: labels.map((_, m) => Math.round(rampValue(p.finalEVs, p.duration, p.steepness, monthsFromStart(p.startMonth, p.startYear, a.rampStartMonth, a.rampStartYear) + m))),
+            borderColor: PEER_COLORS[i % PEER_COLORS.length],
+            borderDash: [6, 4],
+            backgroundColor: 'transparent',
+            tension: 0.35,
+            pointRadius: 0,
+            borderWidth: 1.8,
+            fill: false
+          });
+        });
+      }
+      if (state.rampParams.showSupply) {
+        // cumulative supply ceiling
+        const supply = supplySeries(horizon);
+        datasets.push({
+          label: 'Supply ceiling',
+          data: supply,
+          borderColor: '#d97706',
+          borderDash: [2, 3],
+          backgroundColor: 'rgba(217,119,6,0.06)',
+          tension: 0.2,
+          pointRadius: 0,
+          borderWidth: 1.6,
+          fill: false
+        });
+      }
+      return { labels, datasets };
+    }
+    function supplySeries(horizon) {
+      // Cumulative vehicles deliverable by vendors, accounting for lead time.
+      // Each month m, a vendor contributes (monthlyCapacity × share) once
+      // m >= its leadMonths; shares let you model contractual allocation.
+      const out = [];
+      let cum = 0;
+      for (let m = 0; m <= horizon; m++) {
+        let monthAdd = 0;
+        state.vendors.forEach(v => {
+          if (m >= (v.leadMonths || 0)) {
+            monthAdd += (+v.monthlyCapacity || 0) * (+v.share || 0);
+          }
+        });
+        cum += monthAdd;
+        out.push(Math.round(cum));
+      }
+      return out;
+    }
+    function renderRampChart() {
+      const { labels, datasets } = buildDatasets();
+      // milestone annotations via scatter dataset
+      if (state.rampParams.showMilestones) {
+        const a = state.assumptions;
+        state.checkpoints.forEach(c => {
+          const d = new Date(c.date);
+          if (isNaN(d)) return;
+          const mIdx = (d.getFullYear() - a.rampStartYear) * 12 + (d.getMonth() + 1 - a.rampStartMonth);
+          if (mIdx < 0 || mIdx > labels.length - 1) return;
+          datasets.push({
+            label: '✓ ' + (c.title || 'checkpoint'),
+            type: 'scatter',
+            data: [{ x: labels[mIdx], y: Math.round(rampValue(a.fleetTarget, a.rampDuration, a.rampSteepness, mIdx)) }],
+            backgroundColor: c.done ? '#059669' : '#dc2626',
+            pointRadius: 6,
+            pointHoverRadius: 8,
+            showLine: false
+          });
+        });
+      }
+      if (charts.ramp) charts.ramp.destroy();
+      const ctx = $('rampChart').getContext('2d');
+      charts.ramp = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y) + ' EVs' } }
+          },
+          scales: {
+            x: { title: { display: true, text: 'Month' }, ticks: { maxRotation: 60, minRotation: 45, autoSkip: true, font:{size:10} } },
+            y: { title: { display: true, text: 'Active EVs' }, ticks: { callback: v => fmt(v) }, beginAtZero: true }
+          }
+        }
+      });
+      renderImpact();
+    }
+
+    /* ---------- Chart: supply vs demand ---------- */
+    function renderSupplyChart() {
+      const a = state.assumptions;
+      const horizon = Math.max(state.rampParams.horizonMonths || 36, a.rampDuration);
+      const labels = [];
+      const demand = [];
+      const supply = supplySeries(horizon);
+      for (let m = 0; m <= horizon; m++) {
+        labels.push(monthLabel(m, a.rampStartMonth, a.rampStartYear));
+        demand.push(Math.round(rampValue(a.fleetTarget, a.rampDuration, a.rampSteepness, m)));
+      }
+      // per-vendor incremental supply
+      const vendorSets = state.vendors.map((v, i) => ({
+        label: v.name,
+        data: labels.map((_, m) => m >= (v.leadMonths||0) ? Math.round((v.monthlyCapacity||0) * (v.share||0)) : 0),
+        backgroundColor: PEER_COLORS[i % PEER_COLORS.length],
+        stack: 'supply'
+      }));
+      const datasets = [
+        { label:'Demand (ramp)', data:demand, borderColor:'#0a7c4a', backgroundColor:'rgba(10,124,74,0.10)', tension:0.35, pointRadius:0, borderWidth:2.5, fill:true },
+        { label:'Cumulative supply', data:supply, borderColor:'#d97706', borderDash:[4,4], backgroundColor:'transparent', tension:0.2, pointRadius:0, borderWidth:2 },
+        ...vendorSets.map(vs => ({ ...vs, type:'bar', borderWidth:0 }))
+      ];
+      if (charts.supply) charts.supply.destroy();
+      const ctx = $('supplyChart').getContext('2d');
+      charts.supply = new Chart(ctx, {
+        data: { labels, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode:'index', intersect:false },
+          plugins: {
+            legend: { position:'bottom', labels:{boxWidth:12,font:{size:11}} },
+            tooltip: { callbacks: { label: c => c.dataset.label + ': ' + fmt(c.parsed.y) } }
+          },
+          scales: {
+            x: { stacked:true, title:{display:true,text:'Month'}, ticks:{maxRotation:60,minRotation:45,autoSkip:true,font:{size:10}} },
+            y: { stacked:false, title:{display:true,text:'Vehicles / month'}, ticks:{callback:v=>fmt(v)}, beginAtZero:true }
+          }
+        }
+      });
+      // insight: where supply < demand
+      let shortfall = 0, firstShortMonth = -1;
+      for (let m=0;m<=horizon;m++){ if (demand[m] > supply[m]) { shortfall++; if (firstShortMonth<0) firstShortMonth = m; } }
+      const ins = $('supplyInsight');
+      if (shortfall === 0) { ins.className='insight'; ins.textContent='Supply ceiling meets or exceeds demand across the entire horizon.'; }
+      else { ins.className='insight warn'; ins.textContent='Supply falls short of demand in ' + shortfall + ' month(s)' + (firstShortMonth>=0 ? '; first gap at ' + labels[firstShortMonth] : '') + '. Consider increasing vendor capacity or lead-time compression.'; }
+    }
+
+    /* ---------- Chart: city ---------- */
+    function renderCityChart() {
+      const labels = state.cities.map(c => c.city);
+      const data = state.cities.map(c => +c.targetEVs || 0);
+      const colors = state.cities.map((c,i) => c.status==='Live' ? '#059669' : c.status==='Pilot' ? '#d97706' : c.status==='At risk' ? '#dc2626' : '#0ea5e9');
+      if (charts.city) charts.city.destroy();
+      const ctx = $('cityChart').getContext('2d');
+      charts.city = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ label:'Target EVs', data, backgroundColor: colors, borderRadius: 6 }] },
+        options: {
+          responsive:true, maintainAspectRatio:false,
+          plugins: { legend:{display:false}, tooltip:{callbacks:{label:c=>fmt(c.parsed.y)+' EVs'}} },
+          scales: { x:{ticks:{font:{size:11}}}, y:{title:{display:true,text:'Target EVs'},ticks:{callback:v=>fmt(v)},beginAtZero:true} }
+        }
+      });
+    }
+
+    /* ---------- Export / import ---------- */
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='instamart-ev-fleet-charter.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function importJSON(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { state = deepMerge(structuredClone(DEFAULTS), JSON.parse(reader.result)); saveState(); renderAll(); alert('Imported charter state.'); }
+        catch(e){ alert('Invalid JSON file.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ---------- Helpers ---------- */
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    /* ---------- Master render ---------- */
+    function renderAll() {
+      renderAssumptions();
+      renderRampParams();
+      renderPeerChips();
+      renderPeerTable();
+      renderCheckpoints();
+      renderVendors();
+      renderCities();
+      renderRoadmap();
+      renderSources();
+      renderImpact();
+      renderRampChart();
+      renderSupplyChart();
+      renderCityChart();
+      renderCityTotals();
+    }
+
+    /* ---------- Wire up ---------- */
+    function init() {
+      loadState();
+      $('recomputeBtn').addEventListener('click', () => { renderAll(); });
+      $('resetBtn').addEventListener('click', resetState);
+      $('exportBtn').addEventListener('click', exportJSON);
+      $('importBtn').addEventListener('click', () => $('importFile').click());
+      $('importFile').addEventListener('change', e => { if (e.target.files[0]) importJSON(e.target.files[0]); });
+      $('addPeerBtn').addEventListener('click', addPeer);
+      $('addCheckpointBtn').addEventListener('click', addCheckpoint);
+      $('addVendorBtn').addEventListener('click', addVendor);
+      $('addCityBtn').addEventListener('click', addCity);
+      renderAll();
+      const last = localStorage.getItem(CHARTER_KEY) ? 'Loaded from local storage' : 'Defaults loaded';
+      $('lastSaved').textContent = last;
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
+  </script>
+</body>
+</html>
